@@ -2,6 +2,8 @@ name: "Pipeline — Build, Push & Deploy"
 # Triggered when ingest code, K8s manifests, or this workflow file change.
 # Builds the Kubernetes ingest container, pushes to Artifact Registry,
 # and applies the K8s manifests to the GKE Autopilot cluster.
+# GKE / Databricks steps run only when repo variables ENABLE_GKE / ENABLE_DATABRICKS
+# are 'true' (both off by default to save cost); the image build + Cloud Run deploy always run.
 #
 # Prerequisites (GitHub Secrets required):
 #   GCP_SA_KEY       — service account JSON with roles:
@@ -57,6 +59,14 @@ jobs:
       # -----------------------------------------------------------------
       # Docker — build & push ingest image to Artifact Registry
       # -----------------------------------------------------------------
+      - name: Ensure Artifact Registry repo exists
+        # Cloud Run's retrieval image lives here, so it must exist even when GKE is off.
+        run: |
+          gcloud services enable artifactregistry.googleapis.com --project "${{ env.PROJECT_ID }}"
+          if ! gcloud artifacts repositories describe "${{ env.REPO }}"                --location "${{ env.REGION }}" --project "${{ env.PROJECT_ID }}" >/dev/null 2>&1; then
+            gcloud artifacts repositories create "${{ env.REPO }}"               --repository-format=docker --location "${{ env.REGION }}"               --project "${{ env.PROJECT_ID }}"               --description "Docker images for aviation pipeline Kubernetes jobs"
+          fi
+
       - name: Configure Docker for Artifact Registry
         run: gcloud auth configure-docker ${{ env.REGISTRY }} --quiet
 
@@ -102,6 +112,7 @@ jobs:
             --project ${{ secrets.GCP_PROJECT_ID }} 2>&1 || true
 
       - name: Get GKE credentials
+        if: ${{ vars.ENABLE_GKE == 'true' }}
         uses: google-github-actions/get-gke-credentials@v2
         with:
           cluster_name: ${{ secrets.GKE_CLUSTER_NAME }}
@@ -109,19 +120,21 @@ jobs:
           project_id:   ${{ secrets.GCP_PROJECT_ID }}
 
       - name: Apply K8s manifests
+        if: ${{ vars.ENABLE_GKE == 'true' }}
         run: |
           kubectl apply -f k8s/namespace.yaml
           kubectl apply -f k8s/service-account.yaml
           kubectl apply -f k8s/ingest-cronjob.yaml
 
       - name: Update CronJob image to new SHA
+        if: ${{ vars.ENABLE_GKE == 'true' }}
         run: |
           kubectl set image cronjob/aviation-ingest \
             ingest=${{ env.REGISTRY }}/${{ env.PROJECT_ID }}/${{ env.REPO }}/${{ env.IMAGE }}:${{ github.sha }} \
             -n aviation-pipeline
 
       - name: Run one-time ingest job now
-        if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.run_ingest_now) }}
+        if: ${{ vars.ENABLE_GKE == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.run_ingest_now)) }}
         run: |
           set -euo pipefail
 
@@ -174,6 +187,7 @@ jobs:
           fi
 
       - name: Verify AI RAG data freshness and embeddings
+        if: ${{ vars.ENABLE_GKE == 'true' }}
         run: |
           set -euo pipefail
 
@@ -213,6 +227,7 @@ jobs:
           echo "AI data quality validation passed."
 
       - name: Run Databricks pipeline jobs (Bronze→Silver→Gold→Export)
+        if: ${{ vars.ENABLE_DATABRICKS == 'true' }}
         env:
           DBX_HOST: ${{ secrets.DATABRICKS_HOST }}
           DBX_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
