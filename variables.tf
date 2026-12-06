@@ -79,3 +79,9 @@ variable "deploy_vector_index" {
   type        = bool
   default     = false
 }
+
+variable "enable_waf" {
+  description = "Create the Cloud Armor WAF policy (billed monthly per policy and rule even when unattached)"
+  type        = bool
+  default     = false
+}

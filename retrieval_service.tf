@@ -105,7 +105,7 @@ resource "google_cloud_run_service" "aviation_retrieval" {
     
     metadata {
       annotations = {
-        "autoscaling.knative.dev/maxScale" = "100"
+        "autoscaling.knative.dev/maxScale" = "3" # cost guard: caps runaway Gemini/CPU spend if the public URL is hammered
         "autoscaling.knative.dev/minScale" = "0"
       }
     }

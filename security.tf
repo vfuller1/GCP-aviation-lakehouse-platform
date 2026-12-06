@@ -44,8 +44,11 @@ resource "google_project_iam_audit_config" "storage_audit" {
 # ---------------------------------------------------------------------------
 # Cloud Armor WAF — OWASP Top 10 protection
 # Attach to any backend service / load balancer via security_policy argument
+# Gated by enable_waf: nothing attaches it today, and the policy + rules bill
+# monthly (~$11) even when idle. Turn on when fronting Cloud Run with a load balancer.
 # ---------------------------------------------------------------------------
 resource "google_compute_security_policy" "aviation_waf" {
+  count       = var.enable_waf ? 1 : 0
   project     = var.project_id
   name        = "aviation-waf-policy"
   description = "Cloud Armor WAF policy — OWASP Top 10 protection for aviation lakehouse"

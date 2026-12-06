@@ -63,8 +63,12 @@ jobs:
         # Cloud Run's retrieval image lives here, so it must exist even when GKE is off.
         run: |
           gcloud services enable artifactregistry.googleapis.com --project "${{ env.PROJECT_ID }}"
-          if ! gcloud artifacts repositories describe "${{ env.REPO }}"                --location "${{ env.REGION }}" --project "${{ env.PROJECT_ID }}" >/dev/null 2>&1; then
-            gcloud artifacts repositories create "${{ env.REPO }}"               --repository-format=docker --location "${{ env.REGION }}"               --project "${{ env.PROJECT_ID }}"               --description "Docker images for aviation pipeline Kubernetes jobs"
+          if ! gcloud artifacts repositories describe "${{ env.REPO }}" \
+               --location "${{ env.REGION }}" --project "${{ env.PROJECT_ID }}" >/dev/null 2>&1; then
+            gcloud artifacts repositories create "${{ env.REPO }}" \
+              --repository-format=docker --location "${{ env.REGION }}" \
+              --project "${{ env.PROJECT_ID }}" \
+              --description "Docker images for aviation pipeline Kubernetes jobs"
           fi
 
       - name: Configure Docker for Artifact Registry

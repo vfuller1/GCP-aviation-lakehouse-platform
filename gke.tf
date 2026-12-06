@@ -31,6 +31,32 @@ resource "google_artifact_registry_repository" "pipeline" {
   format        = "DOCKER"
   description   = "Docker images for aviation pipeline Kubernetes jobs"
 
+  # Each push adds sha-tagged images; keep only recent ones so storage stays in the free tier.
+  cleanup_policy_dry_run = false
+  cleanup_policies {
+    id     = "keep-latest-tag"
+    action = "KEEP"
+    condition {
+      tag_state    = "TAGGED"
+      tag_prefixes = ["latest"]
+    }
+  }
+  cleanup_policies {
+    id     = "keep-recent-5"
+    action = "KEEP"
+    most_recent_versions {
+      keep_count = 5
+    }
+  }
+  cleanup_policies {
+    id     = "delete-older"
+    action = "DELETE"
+    condition {
+      tag_state  = "ANY"
+      older_than = "604800s"
+    }
+  }
+
   depends_on = [google_project_service.artifactregistry_api]
 }
 
