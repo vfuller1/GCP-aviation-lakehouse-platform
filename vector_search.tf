@@ -3,10 +3,10 @@
 
 # Create the Vector Search index pointing to ai_rag_documents
 resource "google_vertex_ai_index" "aviation_rag" {
-  count          = var.enable_vertex_ai && var.enable_vector_search ? 1 : 0
-  region         = var.region
-  display_name   = "aviation-rag-index"
-  description    = "Vector Search index for aviation RAG documents (delay explanations, route risk, NL facts)"
+  count               = var.enable_vertex_ai && var.enable_vector_search ? 1 : 0
+  region              = var.region
+  display_name        = "aviation-rag-index"
+  description         = "Vector Search index for aviation RAG documents (delay explanations, route risk, NL facts)"
   index_update_method = "BATCH_UPDATE"
 
   metadata {
@@ -39,10 +39,10 @@ resource "google_vertex_ai_index" "aviation_rag" {
 
 # Create the Vector Search index endpoint for serving queries
 resource "google_vertex_ai_index_endpoint" "aviation_rag" {
-  count            = var.enable_vertex_ai && var.enable_vector_search ? 1 : 0
-  region           = var.region
-  display_name     = "aviation-rag-endpoint"
-  description      = "Index endpoint for aviation RAG semantic retrieval"
+  count                   = var.enable_vertex_ai && var.enable_vector_search ? 1 : 0
+  region                  = var.region
+  display_name            = "aviation-rag-endpoint"
+  description             = "Index endpoint for aviation RAG semantic retrieval"
   public_endpoint_enabled = true
 
   depends_on = [
@@ -53,16 +53,19 @@ resource "google_vertex_ai_index_endpoint" "aviation_rag" {
 # Deploy the index to the endpoint so the retrieval service can query it.
 # Deployment takes ~20-30 min; Terraform waits for the LRO to complete.
 # Access control uses the project-level roles/aiplatform.user binding in vertex_ai.tf.
+# COST: this is the only always-on Vector Search charge (serving nodes bill per
+# node-hour while deployed). Gated by deploy_vector_index so it runs only for demos;
+# the index and endpoint above stay in place and cost ~nothing when undeployed.
 resource "google_vertex_ai_index_endpoint_deployed_index" "aviation_rag" {
-  count             = var.enable_vertex_ai && var.enable_vector_search ? 1 : 0
+  count             = var.enable_vertex_ai && var.enable_vector_search && var.deploy_vector_index ? 1 : 0
   index_endpoint    = google_vertex_ai_index_endpoint.aviation_rag[0].id
   index             = google_vertex_ai_index.aviation_rag[0].id
   deployed_index_id = "aviation_rag_deployed"
   display_name      = "aviation_rag_deployed"
 
   automatic_resources {
-    min_replica_count = 2
-    max_replica_count = 2
+    min_replica_count = 1
+    max_replica_count = 1
   }
 
   depends_on = [

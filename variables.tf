@@ -71,5 +71,11 @@ variable "enable_vector_search" {
   type        = bool
   # Enabled by default so infra deploys include Vector Search resources.
   # Keep true in main to ensure retrieval service receives vector index env vars.
-  default     = true
+  default = true
+}
+
+variable "deploy_vector_index" {
+  description = "Deploy the Vector Search index to its endpoint (serving nodes bill 24/7 while deployed). Turn on ~40 min before a demo, off after. When false, the retrieval service answers via its BigQuery fallback."
+  type        = bool
+  default     = false
 }

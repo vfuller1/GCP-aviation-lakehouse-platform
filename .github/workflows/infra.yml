@@ -8,6 +8,11 @@ on:
       - ".terraform.lock.hcl"
       - ".github/workflows/infra.yml"
   workflow_dispatch:
+    inputs:
+      deploy_vector_index:
+        description: "Deploy Vector Search serving node (billed hourly). On ~40 min before a demo, off after."
+        type: boolean
+        default: false
 
 concurrency:
   group: infra-terraform-${{ github.ref }}
@@ -24,6 +29,8 @@ jobs:
       TF_VAR_databricks_account_id:   ${{ secrets.DATABRICKS_ACCOUNT_ID }}
       TF_VAR_enable_gke:              "false"
       TF_VAR_enable_vertex_ai:        "true"
+      # Push-triggered runs have no inputs, so they undeploy (cost-safe default).
+      TF_VAR_deploy_vector_index:     ${{ inputs.deploy_vector_index && 'true' || 'false' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
