@@ -11,8 +11,10 @@ resource "google_project_service" "container_api" {
   disable_on_destroy = false
 }
 
+# Artifact Registry also hosts the Cloud Run retrieval image, so it stays on
+# whenever Vertex AI (and therefore Cloud Run) is enabled, even with GKE off.
 resource "google_project_service" "artifactregistry_api" {
-  count   = var.enable_gke ? 1 : 0
+  count   = var.enable_gke || var.enable_vertex_ai ? 1 : 0
   project = var.project_id
   service = "artifactregistry.googleapis.com"
   disable_on_destroy = false
@@ -22,7 +24,7 @@ resource "google_project_service" "artifactregistry_api" {
 # Artifact Registry — Docker repo for pipeline container images
 # ---------------------------------------------------------------------------
 resource "google_artifact_registry_repository" "pipeline" {
-  count         = var.enable_gke ? 1 : 0
+  count         = var.enable_gke || var.enable_vertex_ai ? 1 : 0
   project       = var.project_id
   location      = var.region
   repository_id = "aviation-pipeline"
@@ -90,6 +92,6 @@ output "gke_cluster_name" {
 }
 
 output "artifact_registry_url" {
-  value       = var.enable_gke ? "${var.region}-docker.pkg.dev/${var.project_id}/aviation-pipeline" : null
+  value       = var.enable_gke || var.enable_vertex_ai ? "${var.region}-docker.pkg.dev/${var.project_id}/aviation-pipeline" : null
   description = "Artifact Registry Docker host prefix for pipeline images"
 }

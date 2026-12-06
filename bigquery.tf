@@ -373,7 +373,7 @@ resource "google_bigquery_table" "monitoring_token_usage_v" {
         CAST(jsonPayload.total_tokens    AS INT64)    AS total_tokens
       FROM `${var.project_id}.${google_bigquery_dataset.analytics_layer.dataset_id}.run_googleapis_com_stdout`
       WHERE jsonPayload.event = 'token_usage'
-        AND _PARTITIONTIME >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)
+        AND timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)
     SQL
   }
 }
@@ -397,7 +397,7 @@ resource "google_bigquery_table" "monitoring_guardrails_v" {
         severity
       FROM `${var.project_id}.${google_bigquery_dataset.analytics_layer.dataset_id}.run_googleapis_com_stdout`
       WHERE jsonPayload.event IN ('guardrail_triggered', 'bq_fallback')
-        AND _PARTITIONTIME >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)
+        AND timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)
     SQL
   }
 }
